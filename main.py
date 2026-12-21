@@ -1,7 +1,7 @@
 """Funniest Excuse for Sleeping Through Your Alarm.
 
 Draft thinking, kept with the entry. First draft claimed the alarm never rang, which is a lie nobody believes.
-Revision admits it rang and reframes ignoring it as management: the alarm got promoted to a suggestion and the pillow meeting went great.
+Revision (second pass) admits it rang and reframes ignoring it as management: the alarm got promoted to a suggestion and the pillow meeting went great.
 
 Gate: 1 to 140 characters, one line. The audit layer
 (--selftest / --audit) re-derives length, anchors, word shape and a
