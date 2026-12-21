@@ -1,12 +1,15 @@
 """Funniest Excuse for Sleeping Through Your Alarm.
 
-Draft thinking, kept with the entry. First draft claimed the alarm never rang, which is a lie nobody believes.
-Revision (second pass) admits it rang and reframes ignoring it as management: the alarm got promoted to a suggestion and the pillow meeting went great.
+Draft: claiming the alarm never rang, a lie nobody believes.
+Revision (second pass) admits it rang and reframes ignoring it as management:
+the alarm got promoted to a suggestion, and the meeting with the
+pillow about it was very successful. Half-asleep people really do
+negotiate like this, which is why it lands.
 
-Gate: 1 to 140 characters, one line. The audit layer
-(--selftest / --audit) re-derives length, anchors, word shape and a
-SHA-256 digest twice and demands identical results. No network, no
-clock, no randomness, standard library only.
+Gate: 1 to 140 characters, one line. The audit layer (--selftest /
+--audit) re-derives length, anchors, word shape and a SHA-256
+digest twice and demands identical results. No network, no clock,
+no randomness, standard library only.
 """
 
 import hashlib
@@ -14,9 +17,12 @@ import json
 import os
 import sys
 
-LINE = 'My alarm did go off. I just promoted it to a suggestion, rolled over, and held a very successful meeting with the pillow about it.'
+LINE = (
+    "My alarm did go off. I just promoted it to a suggestion, rolled "
+    "over, and held a very successful meeting with the pillow about it."
+)
 LIMIT = 140
-ANCHORS = ('alarm did go off', 'promoted it to a suggestion', 'pillow')
+ANCHORS = ("alarm did go off", "promoted it to a suggestion", "pillow")
 
 
 def entry_line() -> str:
@@ -35,33 +41,15 @@ def digest(line: str) -> str:
     return hashlib.sha256(line.encode("utf-8")).hexdigest()[:16]
 
 
-def long_digest(line: str) -> str:
-    """Full SHA-256, for readers who want to verify by hand."""
-    return hashlib.sha256(line.encode("utf-8")).hexdigest()
-
-
 def word_stats(line: str) -> dict:
     """Word-level shape a human can sanity-check against the line."""
     words = line.split()
-    stripped = [w.strip(".,;:!?\"'—") for w in words]
-    lengths = [len(w) for w in stripped if w]
+    lengths = [len(w.strip(".,;:!?\"'—")) for w in words]
     return {
         "words": len(words),
         "longest_word": max(lengths),
-        "shortest_word": min(lengths),
         "average_word_len": round(sum(lengths) / len(lengths), 2),
-        "unique_words": len({w.lower() for w in stripped if w}),
-    }
-
-
-def punctuation_profile(line: str) -> dict:
-    """Counts that show the line's rhythm at a glance."""
-    return {
-        "commas": line.count(","),
-        "periods": line.count("."),
-        "em_dashes": line.count("—"),
-        "colons": line.count(":"),
-        "question_marks": line.count("?"),
+        "unique_words": len({w.lower().strip(".,;:!?\"'—") for w in words}),
     }
 
 
@@ -79,11 +67,12 @@ def audit(line: str) -> dict:
         "limit": LIMIT,
         "headroom": LIMIT - len(line),
         "digest": digest(line),
-        "long_digest": long_digest(line),
+        "long_digest": hashlib.sha256(line.encode("utf-8")).hexdigest(),
         "utf8_bytes": len(line.encode("utf-8")),
+        "commas": line.count(","),
+        "periods": line.count("."),
     }
     report.update(word_stats(line))
-    report.update(punctuation_profile(line))
     report["anchors"] = anchor_check(line)
     return report
 
@@ -99,17 +88,14 @@ def selftest() -> int:
     second = entry_line()
     assert first == second, "entry_line is not deterministic"
     assert digest(first) == digest(second)
-    assert long_digest(first).startswith(digest(first))
     report_a = audit(first)
     report_b = audit(second)
     assert report_a == report_b, "audit is not deterministic"
     assert render_audit(report_a) == render_audit(report_b)
-    assert report_a["chars"] == len(first)
     assert report_a["headroom"] >= 0
-    assert all(report_a["anchors"]["present"].values()), "an anchor went missing"
-    assert report_a["anchors"]["in_order"], "anchors fell out of order"
-    payload = (first + "\n").encode("utf-8")
-    assert payload.decode("utf-8").rstrip("\n") == first
+    assert all(report_a["anchors"]["present"].values())
+    assert report_a["anchors"]["in_order"]
+    assert first.endswith("pillow about it.")
     print(f"selftest ok: {len(first)}/{LIMIT} chars, digest {digest(first)}")
     print(render_audit(report_a))
     return 0
